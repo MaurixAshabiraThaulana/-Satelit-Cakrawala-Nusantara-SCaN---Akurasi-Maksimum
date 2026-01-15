@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Cakrawala Nusantara - Final</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ... (Gaya CSS sebelumnya tetap sama) ... */
+        :root {
+            --primary-dark: #0a192f;
+            --primary-blue: #007bff;
+            --accent-orange: #fd7e14;
+            --accent-yellow: #ffc107;
+            --light-bg: #f8f9fa;
+            --text-light: #e6e6e6;
+            --card-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            background-color: var(--light-bg);
+            color: #333;
+        }
+
+        /* --- Header & Navigation --- */
+        header {
+            background-color: var(--primary-dark);
+            color: var(--text-light);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1001;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background-color: var(--primary-blue);
+            border-radius: 50%;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        nav ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+        }
+        nav ul li {
+            margin-left: 20px;
+        }
+        nav a {
+            color: var(--text-light);
+            text-decoration: none;
+            font-weight: 500;
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+        nav a:hover, nav a.active-nav {
+            background-color: var(--primary-blue);
+        }
+
+        /* --- Main Content Area --- */
+        main {
+            padding: 2rem;
+        }
+        .page-content {
+            display: none; /* Hidden by default */
+        }
+        .page-content.active {
+            display: block; /* Shown when active */
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* --- Shared Components --- */
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: var(--card-shadow);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary-dark);
+            margin: 0;
+        }
+        .card-icon {
+            font-size: 1.8rem;
+            color: var(--primary-blue);
+        }
+
+        /* --- Page 1: Pantau Langsung --- */
+        .search-container {
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+        }
+        .search-container h1 {
+            margin-top: 0;
+            font-size: 2rem;
+            color: var(--primary-dark);
+            margin-right: 2rem;
+        }
+        .search-bar {
+            display: flex;
+            max-width: 600px;
+            position: relative;
+            flex-grow: 1;
+        }
+        .search-bar input {
+            flex-grow: 1;
+            padding: 12px 15px;
+            font-size: 1rem;
+            border: 2px solid #ccc;
+            border-radius: 5px 0 0 5px;
+            outline: none;
+        }
+        .search-bar input:focus {
+            border-color: var(--primary-blue);
+        }
+        .search-bar button {
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: white;
+            background-color: var(--primary-blue);
+            border: none;
+            border-radius: 0 5px 5px 0;
+            cursor: pointer;
+        }
+        #loader {
+            display: none;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-blue);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        #map {
+            width: 100%;
+            height: 500px;
+            border-radius: 8px;
+            position: relative;
+            z-index: 1;
+        }
+        .map-overlay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            z-index: 1000;
+        }
+        .map-overlay label {
+            display: block;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+        /* --- PERBAIKAN LEGEND --- */
+        .legend {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+        }
+        .legend-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+        .legend-color {
+            width: 25px;
+            height: 25px;
+            margin-right: 10px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+
+
+        /* --- Page 2: Prakiraan --- */
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #eee;
+            margin-bottom: 20px;
+        }
+        .tab-button {
+            background: none;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #777;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+        .tab-button.active {
+            color: var(--primary-blue);
+            border-bottom-color: var(--primary-blue);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* --- Page 3: Pusat Peringatan --- */
+        .warning-list {
+            list-style: none;
+            padding: 0;
+        }
+        .warning-list li {
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 5px;
+            border-left: 5px solid;
+        }
+        .warning-list li.bahaya {
+            background-color: #f8d7da;
+            border-color: #dc3545;
+        }
+        .warning-list li.waspada {
+            background-color: #fff3cd;
+            border-color: var(--accent-yellow);
+        }
+        .warning-list h3 {
+            margin-top: 0;
+        }
+        
+        /* --- Page 4: Portal Data --- */
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        .data-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .data-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+        }
+        .data-card-header {
+            background-color: var(--primary-blue);
+            color: white;
+            padding: 1rem;
+            font-weight: 600;
+        }
+        .data-card-body {
+            padding: 1rem;
+        }
+        .data-card-body ul {
+            list-style: none;
+            padding: 0;
+        }
+        .data-card-body li a {
+            color: var(--primary-dark);
+            text-decoration: none;
+            display: block;
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .data-card-body li a:hover {
+            color: var(--primary-blue);
+        }
+
+        /* --- Responsive Design --- */
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                text-align: center;
+            }
+            nav ul {
+                margin-top: 1rem;
+                padding: 0;
+            }
+            nav ul li {
+                margin: 0 5px;
+            }
+            .search-container {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .search-container h1 {
+                margin-right: 0;
+                margin-bottom: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <div class="logo-icon">🛰️</div>
+            <span>Portal Cakrawala Nusantara</span>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="#" id="nav-pantau" class="active-nav">Pantau Langsung</a></li>
+                <li><a href="#" id="nav-prakiraan">Prakiraan</a></li>
+                <li><a href="#" id="nav-peringatan">Pusat Peringatan</a></li>
+                <li><a href="#" id="nav-data">Portal Data</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <!-- PAGE 1: PANTAU LANGSUNG -->
+        <div id="pantau-page" class="page-content active">
+            <div class="card">
+                <div class="search-container">
+                    <h1>Pemantauan Real-Time</h1>
+                    <form class="search-bar" id="location-form">
+                        <input type="text" id="location-input" placeholder="Cari Kota, Kecamatan, atau Desa..." required>
+                        <button type="submit">Cari</button>
+                    </form>
+                    <div id="loader"></div>
+                </div>
+                <div id="map">
+                    <div class="map-overlay">
+                        <label><input type="checkbox" id="layer-hujan"> Intensitas Hujan</label>
+                        <label><input type="checkbox" id="layer-angin"> Arah & Kecepatan Angin</label>
+                        
+                        <!-- Legenda Hujan yang Diperjelas -->
+                        <div id="rain-legend" class="legend" style="display:none;">
+                            <div class="legend-title">Intensitas Hujan</div>
+                            <div class="legend-item"><div class="legend-color" style="background: #0000ff;"></div> Hujan Ringan</div>
+                            <div class="legend-item"><div class="legend-color" style="background: #ffff00;"></div> Hujan Sedang</div>
+                            <div class="legend-item"><div class="legend-color" style="background: #ff8c00;"></div> Hujan Lebat</div>
+                            <div class="legend-item"><div class="legend-color" style="background: #ff0000;"></div> Hujan Sangat Lebat</div>
+                        </div>
+
+                        <div id="wind-legend" class="legend" style="display:none;">
+                            <div class="legend-title">Kecepatan Angin</div>
+                            <div class="legend-item"><span style="color: lightgreen; font-size: 20px;">➤</span> Pelan (&lt; 20 km/j)</div>
+                            <div class="legend-item"><span style="color: gold; font-size: 22px;">➤</span> Sedang (20-40 km/j)</div>
+                            <div class="legend-item"><span style="color: red; font-size: 24px;">➤</span> Kencang (&gt; 40 km/j)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 2: PRAKIRAAN -->
+        <div id="prakiraan-page" class="page-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Analisis Prakiraan 24 Jam</h2>
+                    <div class="card-icon">📈</div>
+                </div>
+                <div class="tabs">
+                    <button class="tab-button active" onclick="openTab(event, 'temp-tab')">Suhu Per Jam</button>
+                    <button class="tab-button" onclick="openTab(event, 'rain-tab')">Probabilitas Hujan</button>
+                </div>
+                <div id="temp-tab" class="tab-content active">
+                    <div class="chart-container">
+                        <canvas id="tempChart"></canvas>
+                    </div>
+                </div>
+                <div id="rain-tab" class="tab-content">
+                    <div class="chart-container">
+                        <canvas id="rainChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 3: PUSAT PERINGATAN -->
+        <div id="peringatan-page" class="page-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Peringatan Dini Berlaku Saat Ini</h2>
+                    <div class="card-icon">⚠️</div>
+                </div>
+                <ul class="warning-list">
+                    <li class="warning-alert bahaya">
+                        <h3>Peringatan Dini Banjir Bandang - BAHAYA</h3>
+                        <p><strong>Area Terdampak:</strong> Kabupaten Flores Timur, NTT.</p>
+                        <p><strong>Waktu Berlaku:</strong> 15 Nov 2024, 12:00 - 16:00 WITA.</p>
+                        <p><strong>Imbauan:</strong> Segera mengungsi ke tempat yang lebih tinggi. Hindari aliran sungai.</p>
+                    </li>
+                    <li class="warning-alert waspada">
+                        <h3>Peringatan Dini Cuaca Ekstrem - WASPADA</h3>
+                        <p><strong>Area Terdampak:</strong> Sebagian wilayah Provinsi Jawa Barat (Bogor, Sukabumi, Bandung).</p>
+                        <p><strong>Waktu Berlaku:</strong> 15 Nov 2024, 14:00 - 18:00 WIB.</p>
+                        <p><strong>Imbauan:</strong> Waspada potensi hujan lebat yang dapat disertai kilat dan angin kencang.</p>
+                    </li>
+                    <li class="warning-alert waspada">
+                        <h3>Peringatan Dini Gelombang Tinggi - WASPADA</h3>
+                        <p><strong>Area Terdampak:</strong> Perairan Selatan Jawa hingga NTB.</p>
+                        <p><strong>Waktu Berlaku:</strong> 15 Nov 2024, 00:00 - 20:00 WITA.</p>
+                        <p><strong>Imbauan:</strong> Nelayan dan pengguna transportasi laut agar waspada.</p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- PAGE 4: PORTAL DATA -->
+        <div id="data-page" class="page-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Katalog Data Terbuka</h2>
+                    <div class="card-icon">💾</div>
+                </div>
+                <div class="data-grid">
+                    <div class="data-card">
+                        <div class="data-card-header">Data Satelit SCaN</div>
+                        <div class="data-card-body">
+                            <ul>
+                                <li><a href="#">Citra Satelit Geostasioner (Harian)</a></li>
+                                <li><a href="#">Data Profil Atmosfer (GPS-RO)</a></li>
+                                <li><a href="#">Data Intensitas Hujan (GPM)</a></li>
+                                <li><a href="#">Dokumentasi API Satelit</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="data-card">
+                        <div class="data-card-header">Data Stasiun Darat</div>
+                        <div class="data-card-body">
+                            <ul>
+                                <li><a href="#">Data Cuaca Harian (Seluruh AWS)</a></li>
+                                <li><a href="#">Data Ketinggian Muka Air Sungai</a></li>
+                                <li><a href="#">Data Radar Cuaca Doppler</a></li>
+                                <li><a href="#">Metadata Stasiun</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="data-card">
+                        <div class="data-card-header">Data Prakiraan (Model)</div>
+                        <div class="data-card-body">
+                            <ul>
+                                <li><a href="#">Prakiraan Cuaca Numerik (WRF)</a></li>
+                                <li><a href="#">Data Gelombang Laut (Model)</a></li>
+                                <li><a href="#">Output Model GFS (Global)</a></li>
+                                <li><a href="#">Panduan Penggunaan Data Model</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Leaflet Heat Plugin -->
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        // --- GLOBAL VARIABLES ---
+        let map, heatLayer, windLayer, locationMarker;
+        let tempChart, rainChart;
+
+        // --- PAGE NAVIGATION ---
+        function showPage(pageId) {
+            document.querySelectorAll('.page-content').forEach(page => page.classList.remove('active'));
+            document.querySelectorAll('nav a').forEach(link => link.classList.remove('active-nav'));
+            document.getElementById(pageId).classList.add('active');
+            document.getElementById('nav-' + pageId.replace('-page', '')).classList.add('active-nav');
+            if (pageId === 'pantau-page' && map) {
+                setTimeout(() => { map.invalidateSize(); }, 10);
+            }
+        }
+
+        document.getElementById('nav-pantau').addEventListener('click', (e) => { e.preventDefault(); showPage('pantau-page'); });
+        document.getElementById('nav-prakiraan').addEventListener('click', (e) => { e.preventDefault(); showPage('prakiraan-page'); });
+        document.getElementById('nav-peringatan').addEventListener('click', (e) => { e.preventDefault(); showPage('peringatan-page'); });
+        document.getElementById('nav-data').addEventListener('click', (e) => { e.preventDefault(); showPage('data-page'); });
+
+        // --- INITIALIZATION ON LOAD ---
+        window.onload = function() {
+            initializeMap();
+            initializeCharts();
+        };
+
+        // --- PAGE 1: MAP FUNCTIONS ---
+        function initializeMap() {
+            map = L.map('map').setView([-2.5, 118], 5);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            heatLayer = L.layerGroup();
+            windLayer = L.layerGroup();
+        }
+
+        function generateRainData() {
+            const data = [];
+            const bounds = map.getBounds();
+            for (let i = 0; i < 500; i++) {
+                const lat = bounds.getSouth() + (Math.random() * (bounds.getNorth() - bounds.getSouth()));
+                const lng = bounds.getWest() + (Math.random() * (bounds.getEast() - bounds.getWest()));
+                const intensity = Math.random();
+                data.push([lat, lng, intensity]);
+            }
+            return data;
+        }
+
+        function generateWindData() {
+            const data = [];
+            const bounds = map.getBounds();
+            const step = 2.5;
+            for (let lat = bounds.getSouth(); lat < bounds.getNorth(); lat += step) {
+                for (let lng = bounds.getWest(); lng < bounds.getEast(); lng += step) {
+                    const speed = Math.random() * 50 + 5;
+                    const direction = Math.random() * 360;
+                    let color = 'lightgreen'; let iconSize = '20px';
+                    if (speed > 40) { color = 'red'; iconSize = '24px'; }
+                    else if (speed > 20) { color = 'gold'; iconSize = '22px'; }
+                    data.push({ lat, lng, direction, color, iconSize });
+                }
+            }
+            return data;
+        }
+        
+        // --- PERBAIKAN FUNGSI HUJAN ---
+        function updateRainLayer() {
+            heatLayer.clearLayers();
+            L.heatLayer(generateRainData(), {
+                radius: 25,
+                blur: 12, // Sedikit dikurangi agar lebih tajam
+                maxZoom: 17,
+                // Gradien disesuaikan agar warna lebih tegas sesuai permintaan
+                gradient: {
+                    0.0: '#0000ff', // Biru untuk Hujan Ringan
+                    0.4: '#0000ff', // Pertahankan biru
+                    0.41: '#ffff00', // Loncat ke Kuning untuk Hujan Sedang
+                    0.7: '#ffff00', // Pertahankan kuning
+                    0.71: '#ff8c00', // Loncat ke Oranye untuk Hujan Lebat
+                    0.9: '#ff8c00', // Pertahankan oranye
+                    0.91: '#ff0000', // Loncat ke Merah untuk Hujan Sangat Lebat
+                    1.0: '#ff0000'
+                }
+            }).addTo(heatLayer);
+        }
+
+        function updateWindLayer() {
+            windLayer.clearLayers();
+            generateWindData().forEach(w => {
+                const arrowIcon = L.divIcon({
+                    className: 'wind-arrow',
+                    html: `<span style="color: ${w.color}; font-size: ${w.iconSize}; text-shadow: 1px 1px 2px white;">➤</span>`,
+                    iconSize: [30, 30], iconAnchor: [15, 15]
+                });
+                L.marker([w.lat, w.lng], { icon: arrowIcon }).addTo(windLayer)
+                    .getElement().style.transform = `rotate(${w.direction}deg)`;
+            });
+        }
+
+        // Layer Toggle Listeners
+        document.getElementById('layer-hujan').addEventListener('change', function() {
+            if (this.checked) {
+                updateRainLayer();
+                map.addLayer(heatLayer);
+                document.getElementById('rain-legend').style.display = 'block';
+            } else {
+                map.removeLayer(heatLayer);
+                document.getElementById('rain-legend').style.display = 'none';
+            }
+        });
+        document.getElementById('layer-angin').addEventListener('change', function() {
+            if (this.checked) {
+                updateWindLayer();
+                map.addLayer(windLayer);
+                document.getElementById('wind-legend').style.display = 'block';
+            } else {
+                map.removeLayer(windLayer);
+                document.getElementById('wind-legend').style.display = 'none';
+            }
+        });
+
+        // Location Search
+        document.getElementById('location-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const query = document.getElementById('location-input').value;
+            const loader = document.getElementById('loader');
+            if (!query) return;
+            loader.style.display = 'inline-block';
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=id`)
+                .then(response => response.json())
+                .then(data => {
+                    loader.style.display = 'none';
+                    if (data && data.length > 0) {
+                        const result = data[0];
+                        const lat = parseFloat(result.lat);
+                        const lon = parseFloat(result.lon);
+                        map.setView([lat, lon], 12);
+                        if (locationMarker) map.removeLayer(locationMarker);
+                        locationMarker = L.marker([lat, lon]).addTo(map).bindPopup(`<b>${result.display_name}</b>`).openPopup();
+                    } else {
+                        alert('Lokasi tidak ditemukan.');
+                    }
+                })
+                .catch(error => {
+                    loader.style.display = 'none';
+                    console.error('Geocoding error:', error);
+                    alert('Gagal mencari lokasi.');
+                });
+        });
+
+        // --- PAGE 2: CHART FUNCTIONS ---
+        function initializeCharts() {
+            const tempCtx = document.getElementById('tempChart').getContext('2d');
+            tempChart = new Chart(tempCtx, {
+                type: 'line', data: {
+                    labels: Array.from({length: 24}, (_, i) => `${i}:00`),
+                    datasets: [{ label: 'Suhu (°C)', data: [26, 26, 25, 25, 26, 27, 28, 29, 30, 31, 32, 32, 31, 31, 30, 29, 28, 28, 27, 27, 26, 26, 26, 25], borderColor: 'rgba(255, 99, 132, 1)', backgroundColor: 'rgba(255, 99, 132, 0.2)', tension: 0.3 }]
+                }, options: { responsive: true, maintainAspectRatio: false }
+            });
+            const rainCtx = document.getElementById('rainChart').getContext('2d');
+            rainChart = new Chart(rainCtx, {
+                type: 'bar', data: {
+                    labels: Array.from({length: 24}, (_, i) => `${i}:00`),
+                    datasets: [{ label: 'Probabilitas Hujan (%)', data: [10, 10, 15, 20, 25, 30, 40, 45, 50, 60, 70, 65, 55, 45, 35, 25, 20, 15, 10, 10, 10, 5, 5, 5], backgroundColor: 'rgba(54, 162, 235, 0.5)', borderColor: 'rgba(54, 162, 235, 1)', borderWidth: 1 }]
+                }, options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+        
+        function openTab(evt, tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            evt.currentTarget.classList.add('active');
+        }
+
+        // --- REAL-TIME SIMULATION INTERVAL ---
+        setInterval(() => {
+            if (map.hasLayer(heatLayer)) updateRainLayer();
+            if (map.hasLayer(windLayer)) updateWindLayer();
+        }, 7000);
+
+    </script>
+</body>
+</html>
